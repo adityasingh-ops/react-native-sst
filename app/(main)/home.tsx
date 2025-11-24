@@ -12,9 +12,19 @@ import React from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { authApi } from "../../utils/api.js";
+import LocationPicker from "@/components/LocationPicker";
 
 const home = () => {
   const router = useRouter();
+  const [isLocationPickerVisible, setLocationPickerVisible] = React.useState(false);
+  const [selectedAddress, setSelectedAddress] = React.useState("Home");
+
+  const handleLocationSelect = (location: { latitude: number; longitude: number; address?: string }) => {
+    if (location.address) {
+      setSelectedAddress(location.address);
+    }
+    console.log('Selected location:', location);
+  };
 
   const handleLogout = () => {
     Alert.alert(
@@ -71,15 +81,17 @@ const home = () => {
             <View className="flex-1">
               <Text className="text-white text-xs opacity-90">Delivery to</Text>
               <View className="flex-row items-center">
-                <Text className="text-white text-base font-bold mr-1">
-                  Home
+                <Text className="text-white text-base font-bold mr-1" numberOfLines={1}>
+                  {selectedAddress}
                 </Text>
                 <Text className="text-white text-lg">▼</Text>
               </View>
             </View>
 
             <View className="flex-row gap-2">
-              <TouchableOpacity className="bg-white/20 px-3 py-2 rounded-full">
+              <TouchableOpacity className="bg-white/20 px-3 py-2 rounded-full"
+                onPress={() => setLocationPickerVisible(true)}
+              >
                 <Text className="text-white text-xs font-semibold">
                   📍 Change
                 </Text>
@@ -212,7 +224,13 @@ const home = () => {
         
        
       </ScrollView>
+      <LocationPicker
+        visible={isLocationPickerVisible}
+        onClose={() => setLocationPickerVisible(false)}
+        onLocationSelect={handleLocationSelect}
+    />
     </SafeAreaView>
+    
   );
 };
 
