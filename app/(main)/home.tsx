@@ -11,13 +11,19 @@ import {
 import React from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { authApi } from "../../utils/api.js";
+import { authApi, productApi, categoryApi } from "../../utils/api.js";
 import LocationPicker from "@/components/LocationPicker";
 
 const home = () => {
   const router = useRouter();
   const [isLocationPickerVisible, setLocationPickerVisible] = React.useState(false);
   const [selectedAddress, setSelectedAddress] = React.useState("Home");
+
+  const [categories, setCategories] = React.useState<any[]>([]);
+  const [products, setProducts] = React.useState<any[]>([]);
+  const [loadingProducts, setLoadingProducts] = React.useState(true);
+  const [loadingCategories, setLoadingCategories] = React.useState(true);
+  const [error, setError] = React.useState<string | null>(null);
 
   const handleLocationSelect = (location: { latitude: number; longitude: number; address?: string }) => {
     if (location.address) {
@@ -46,27 +52,43 @@ const home = () => {
       ]
     );
   };
-  // Minimal placeholder data (UI only)
-  const categories = [
-    { id: 1, name: "Fruits", icon: "🍎", color: "bg-red-100" },
-    { id: 2, name: "Vegetables", icon: "🥬", color: "bg-green-100" },
-    { id: 3, name: "Dairy", icon: "🥛", color: "bg-blue-100" },
-    { id: 4, name: "Electronics", icon: "🥛", color: "bg-blue-100" },
-    { id: 5, name: "Clothes", icon: "🥛", color: "bg-blue-100" },
-    { id: 6, name: "Snacks", icon: "🥛", color: "bg-blue-100" },
-  ];
+  // Fetch categories and products from server
+  React.useEffect(() => {
+    let mounted = true;
 
-  const products = [
-    {
-      id: 1,
-      name: "Tomatoes",
-      price: "₹49",
-      image: "🍅",
-      category: "Vegetables",
-    },
-    { id: 2, name: "Bananas", price: "₹39", image: "🍌", category: "Fruits" },
-    { id: 3, name: "Milk", price: "₹65", image: "🥛", category: "Dairy" },
-  ];
+    const loadCategories = async () => {
+      setLoadingCategories(true);
+      try {
+        const resp = await categoryApi.getAll();
+        const data = resp?.data || resp;
+        if (mounted) setCategories(data);
+      } catch (err: any) {
+        console.error('Error loading categories', err);
+        if (mounted) setError(err?.message || 'Could not load categories');
+      } finally {
+        if (mounted) setLoadingCategories(false);
+      }
+    };
+
+    const loadProducts = async () => {
+      setLoadingProducts(true);
+      try {
+        const resp = await productApi.getAll();
+        const data = resp?.data || resp;
+        if (mounted) setProducts(data);
+      } catch (err: any) {
+        console.error('Error loading products', err);
+        if (mounted) setError(err?.message || 'Could not load products');
+      } finally {
+        if (mounted) setLoadingProducts(false);
+      }
+    };
+
+    loadCategories();
+    loadProducts();
+
+    return () => { mounted = false };
+  }, []);
 
   return (
     <SafeAreaView  className="flex-1 bg-white">
@@ -150,13 +172,13 @@ const home = () => {
             data={categories}
             horizontal
             showsHorizontalScrollIndicator={false}
-            keyExtractor={(item) => item.id.toString()}
+            keyExtractor={(item) => (item._id || item.id || item.name).toString()}
             renderItem={({ item }) => (
               <View className="items-center mr-4">
                 <View
-                  className={`w-16 h-16 rounded-full ${item.color} items-center justify-center mb-2`}
+                  className={`w-16 h-16 rounded-full ${item.color || 'bg-gray-100'} items-center justify-center mb-2`}
                 >
-                  <Text className="text-3xl">{item.icon}</Text>
+                  <Text className="text-3xl">{item.icon || '🧾'}</Text>
                 </View>
                 <Text className="text-xs font-medium text-gray-700">
                   {item.name}
@@ -186,14 +208,14 @@ const home = () => {
             data={products}
             horizontal
             showsHorizontalScrollIndicator={false}
-            keyExtractor={(item) => item.id.toString()}
+            keyExtractor={(item) => (item._id || item.id).toString()}
             renderItem={({ item }) => (
               <View
                 className="bg-white rounded-xl p-3 mr-3 shadow-sm border border-gray-100"
                 style={{ width: 150 }}
               >
                 <View className="w-full h-24 bg-gray-50 rounded-lg items-center justify-center mb-2">
-                  <Text className="text-5xl">{item.image}</Text>
+                  <Text className="text-5xl">{item.image || '🛒'}</Text>
                 </View>
 
                 <Text
@@ -206,7 +228,7 @@ const home = () => {
 
                 <View className="flex-row items-center justify-between mt-2">
                   <Text className="text-lg font-bold text-emerald-600">
-                    {item.price}
+                    {typeof item.price === 'number' ? `₹${item.price}` : item.price}
                   </Text>
                   <TouchableOpacity className="bg-emerald-600 px-3 py-1 rounded-lg">
                     <Text className="text-white text-xs font-semibold">

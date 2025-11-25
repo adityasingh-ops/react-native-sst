@@ -144,3 +144,26 @@ export const authApi = {
     return { success: true, message: "Logged out successfully" };
   },
 };
+
+// Product API
+export const productApi = {
+  getAll: async (filters = {}) => {
+    const params = new URLSearchParams();
+    if (filters.category) params.append('category', filters.category);
+    if (filters.search) params.append('q', filters.search);
+    if (filters.limit) params.append('limit', filters.limit);
+    if (filters.inStock !== undefined) params.append('inStock', filters.inStock);
+    const query = params.toString();
+    return apiRequest(`/api/products${query ? `?${query}` : ''}`, 'GET');
+  },
+  getById: async (id) => apiRequest(`/api/products/${id}`, 'GET'),
+  create: async (data) => apiRequest('/api/products', 'POST', data, true),
+  update: async (id, data) => apiRequest(`/api/products/${id}`, 'PUT', data, true),
+  delete: async (id) => apiRequest(`/api/products/${id}`, 'DELETE', null, true),
+};
+
+// Category API
+export const categoryApi = {
+  getAll: async () => apiRequest('/api/categories', 'GET'),
+  create: async (data) => apiRequest('/api/categories', 'POST', data, true),
+};
